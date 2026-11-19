@@ -1,0 +1,217 @@
+import tkinter as tk
+from tkinter import filedialog, messagebox
+from PIL import Image, ImageTk
+
+from image_problem import ImageProblem
+from searches import SEARCHES
+
+
+class ImageSearchApp:
+    def __init__(self, root):
+        """Literally initializes the application."""
+        self.root = root
+        self.root.title("Pixel Swap Search")
+        self.root.geometry("1200x620")
+        self.root.minsize(600, 450)
+
+        # search stuff
+        self.search_generator = None
+        self.search_step_count = 0
+        self.search_limit = 0
+
+        # images
+        self.problem = None
+        self.current_state = None
+        self.preview_image = None
+        self.target_preview = None
+
+        # search setting(s)
+        self.iterations = tk.IntVar(value=1000) # No clue what this should be for other algs but its a number
+        self.seed = tk.StringVar(value="")
+
+        self._build_ui()
+
+    def load_image(self):
+        """Literally loads an image."""
+        path = filedialog.askopenfilename(filetypes=[("Images", "*.png *.jpg *.jpeg"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            image = Image.open(path).convert("RGB")
+            self.problem = ImageProblem(image)
+            self.current_state = self.problem.target_state.copy()
+            self._resize_images()
+
+            self.status.config(text=f"Loaded {image.width} x {image.height} image ({self.problem.pixel_count} pixels)")
+        except Exception as exc:
+            messagebox.showerror("Load failed", str(exc))
+
+    def scramble(self):
+        """Literally scrambles the current image using an optional seed."""
+        if self.problem is None:
+            messagebox.showinfo("No image", "You should try loading an image")
+            return
+        try:
+            seed = int(self.seed.get()) if self.seed.get().strip() else None
+            self.current_state = self.problem.scramble(seed=seed)
+            self._resize_images()
+            score = self.problem.heuristic(self.current_state)
+            self.status.config(text=f"Image scrambled. Difference score: {score:,}")
+        except ValueError:
+            messagebox.showerror("Invalid seed", "Seed must be an integer or left blank.")
+
+    def run_search(self):
+        """Literally runs the selected search algorithm."""
+        if self.problem is None or self.current_state is None:
+            messagebox.showinfo("No image", "Try loading and scrambling an image first.")
+            return
+        if self.search_generator is not None:
+            messagebox.showinfo("Search running", "A search is already running.")
+            return
+        
+        try:
+            iterations = self.iterations.get()
+            if iterations < 1:
+                raise ValueError("Iterations must be positive.")
+
+            algorithm = SEARCHES[self.search_name.get()]
+            seed = int(self.seed.get()) if self.seed.get().strip() else None
+
+            self.search_generator = algorithm(self.problem, self.current_state, iterations, seed=seed)
+            self.search_step_count = 0
+            self.search_limit = iterations
+            self.status.config(text="Search running...")
+            self.root.after(1, self._search_step)
+        except Exception as exc:
+            messagebox.showerror("Search failed", str(exc))
+
+    def save_data(self):
+        """Literally saves the pixel data to a JSON file."""
+        if self.problem is None or self.current_state is None:
+            messagebox.showinfo("No image", "You should try loading an image")
+            return
+
+        path = filedialog.asksaveasfilename(
+            defaultextension=".json",
+            filetypes=[("JSON files", "*.json")],
+            initialfile="pixel_problem.json"
+        )
+
+        if not path:
+            return
+
+        try:
+            self.problem.save_json(path, self.current_state)
+            self.status.config(text=f"Saved pixel data to {path}")
+
+        except Exception as exc:
+            messagebox.showerror("Save failed", str(exc))
+
+    def _build_ui(self):
+        """Literally builds the user interface"""
+        controls = tk.Frame(self.root, padx=12, pady=8)
+        controls.pack(fill="x")
+
+        self._button(controls, "Load image", self.load_image, side="left")
+        self._button(controls, "Scramble", self.scramble, side="left", padx=6)
+
+        self.search_name = tk.StringVar(value=next(iter(SEARCHES)))
+        tk.OptionMenu(controls, self.search_name, *SEARCHES.keys()).pack(side="left")
+
+        self._button(controls, "Run search", self.run_search, side="left", padx=6)
+        self._button(controls, "Save pixel data", self.save_data, side="left")
+
+        settings = tk.Frame(self.root, padx=12, pady=4)
+        settings.pack(fill="x")
+
+        tk.Label(settings, text="Iterations:").pack(side="left")
+        tk.Entry(settings, textvariable=self.iterations, width=10).pack(side="left", padx=6)
+
+        tk.Label(settings, text="Seed:").pack(side="left")
+        tk.Entry(settings, textvariable=self.seed, width=10).pack(side="left", padx=6)
+
+        self.status = tk.Label(self.root, text="No image loaded.",anchor="w", padx=12, pady=8)
+        self.status.pack(fill="x")
+
+        images_frame = tk.Frame(self.root, padx=12, pady=12)
+        images_frame.pack(fill="both", expand=True)
+
+        self.target_label = self._create_image_frame(images_frame, "Target Image", "No target image", (0, 6))
+        self.image_label = self._create_image_frame(images_frame, "Current Image", "No current image", (6, 0))
+
+        self.target_label.bind("<Configure>", self._resize_images)
+        self.image_label.bind("<Configure>", self._resize_images)
+
+    def _button(self, parent, text, command, **kwargs):
+        """Literally creates a button and packs it into the parent frame."""
+        tk.Button(parent, text=text, command=command).pack(**kwargs)
+
+    def _create_image_frame(self, parent, title, placeholder, padding):
+        """Literally creates an image display frame."""
+        frame = tk.LabelFrame(parent, text=title, padx=8, pady=8)
+        frame.pack(side="left", fill="both", expand=True, padx=padding)
+
+        label = tk.Label(frame, text=placeholder, bg="#eeeeee", fg="#555555")
+        label.pack(fill="both", expand=True)
+
+        return label
+
+    def _show_image(self, state, label, attribute):
+        """Literally displays an image and resizes it to fit its frame."""
+        if self.problem is None or state is None:
+            return
+
+        width, height = label.winfo_width(), label.winfo_height()
+
+        if width <= 1 or height <= 1:
+            return
+
+        image = self.problem.state_to_image(state)
+        scale = min(width / image.width, height / image.height)
+        size = (max(1, int(image.width * scale)), max(1, int(image.height * scale)))
+
+        preview = ImageTk.PhotoImage(image.resize(size, Image.Resampling.NEAREST))
+
+        setattr(self, attribute, preview)
+        label.config(image=preview)
+
+    def _resize_images(self, event=None):
+        """Literally refreshes both displayed images."""
+        if self.problem is None:
+            return
+
+        self._show_image(self.problem.target_state, self.target_label, "target_preview")
+        self._show_image(self.current_state, self.image_label, "preview_image")
+
+    def _search_step(self):
+        """Literally advances the search by one step."""
+        try:
+            state, score = next(self.search_generator)
+            
+            self.current_state = state
+            self.search_step_count += 1
+            self._resize_images()
+
+            self.status.config(
+                text=f"{self.search_name.get()} running... Step: "
+                    f"{self.search_step_count:,} / {self.search_limit:,} | Difference: {score:,}"
+            )
+
+            self.root.after(1, self._search_step)
+        except StopIteration:
+            self._finish_search()
+        except Exception as exc:
+            self.search_generator = None
+            messagebox.showerror("Search failed", str(exc))
+
+    def _finish_search(self):
+        """Literally handles search completion."""
+        self.search_generator = None
+        score = self.problem.heuristic(self.current_state)
+        self._resize_images()
+        self.status.config(text=f"{self.search_name.get()} finished. Difference score: {score:,}")
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    ImageSearchApp(root)
+    root.mainloop()
