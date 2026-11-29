@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
+import time # For benchmarking during tests
+
 
 from image_problem import ImageProblem
 from searches import SEARCHES
@@ -29,6 +31,9 @@ class ImageSearchApp:
         self.iterations = tk.IntVar(value=1000) # No clue what this should be for other algs but its a number
         self.seed = tk.StringVar(value="")
 
+        # Scramble settings
+        self.scramble_iterations = tk.IntVar(value=1000)
+        
         self._build_ui()
 
     def load_image(self):
@@ -53,7 +58,7 @@ class ImageSearchApp:
             return
         try:
             seed = int(self.seed.get()) if self.seed.get().strip() else None
-            self.current_state = self.problem.scramble(seed=seed)
+            self.current_state = self.problem.scramble(seed=seed, iterations=self.scramble_iterations.get())
             self._resize_images()
             score = self.problem.heuristic(self.current_state)
             self.status.config(text=f"Image scrambled. Difference score: {score:,}")
@@ -113,7 +118,9 @@ class ImageSearchApp:
         controls.pack(fill="x")
 
         self._button(controls, "Load image", self.load_image, side="left")
-        self._button(controls, "Scramble", self.scramble, side="left", padx=6)
+        tk.Entry(controls, textvariable=self.scramble_iterations, width=10).pack(side="right", padx=6)
+        tk.Label(controls, text="Scramble Iterations:").pack(side="right")
+        self._button(controls, "Scramble", self.scramble, side="right", padx=6)
 
         self.search_name = tk.StringVar(value=next(iter(SEARCHES)))
         tk.OptionMenu(controls, self.search_name, *SEARCHES.keys()).pack(side="left")
@@ -187,11 +194,17 @@ class ImageSearchApp:
         """Literally advances the search by one step."""
         try:
             state, score = next(self.search_generator)
-            
             self.current_state = state
             self.search_step_count += 1
-            self._resize_images()
 
+            # Resizing images every step can slow performance of search algorithms.
+            # Uncommenting the below code and commenting out the original resize call
+            # may give a good performance boost
+
+            # if self.search_step_count % 100 == 0:
+            #     self._resize_images()
+
+            self._resize_images()
             self.status.config(
                 text=f"{self.search_name.get()} running... Step: "
                     f"{self.search_step_count:,} / {self.search_limit:,} | Difference: {score:,}"
