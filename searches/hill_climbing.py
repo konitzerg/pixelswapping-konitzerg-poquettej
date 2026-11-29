@@ -8,6 +8,7 @@ def hill_climbing(problem : ImageProblem, initial_state, iterations=10000, seed=
     as such, we can actually cache the errors for each swap to avoid iterating over all swaps
     repeatedly. This also requires us to update the cache if either pixel in a pair has been
     moved by the last swap, though it should be significantly more performant. 
+    
     Args:
         problem (ImageProblem): The image problem instance.
         initial_state (list): The initial state of the image.

@@ -1,7 +1,24 @@
 import random
 
 def random_search(problem, initial_state, iterations=10000, seed=None):
-    """You will never guess what this one does"""
+    """
+    You will never guess what this one does
+    
+    Oh, oh! I'll guess!
+
+    This search simply searches the problem space my making random swaps and praying to
+    rngesus that the swaps will lead to a better state.
+    Used mostly to guage that our problem is set up coorectly and our functions behave as expected.
+    
+    Args:
+        problem (ImageProblem): The image problem instance.
+        initial_state (list): The initial state of the image.
+        iterations (int, optional): Maximum number of iterations. Defaults to 10000.
+        seed (int, optional): Random seed for reproducibility. Defaults to None.
+
+    Yields:
+        tuple: A tuple containing the current state and its heuristic score.
+    """
     rng = random.Random(seed)
     current = list(initial_state)
 
