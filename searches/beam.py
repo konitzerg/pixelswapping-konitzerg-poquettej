@@ -6,8 +6,7 @@ from image_problem import ImageProblem
 def random_beam_search(problem : ImageProblem, initial_state, iterations=10000, seed=None):
     """
     A modified version of beam search that generates random successors instead of all possible
-    successors. The beam is included in the sucessors to ensure that good states 
-    aren't lost as a form of "elitism".
+    successors. 
 
     Args:
         problem (ImageProblem): The image problem instance.
@@ -29,7 +28,6 @@ def random_beam_search(problem : ImageProblem, initial_state, iterations=10000, 
                 new_state = _random_successor(problem, state, rng)
                 successors.append(new_state)
 
-        successors.extend(beam)
         successors.sort(key=lambda s: problem.heuristic(s))
         beam = successors[:width]
 
