@@ -112,12 +112,26 @@ class ImageSearchApp:
         except Exception as exc:
             messagebox.showerror("Save failed", str(exc))
 
+    def reset(self):
+        """
+        Literally resets the current image to the target image
+        
+        Maybe a little bit redundant, but I figure its good to have to make it easier
+        to visually see what we are trying to do during the demo.
+        """
+        if self.problem is None:
+            messagebox.showinfo("No image", "You should try loading an image")
+            return
+        self.current_state = self.problem.target_state
+        self.status.config(text=f"Image reset to target")
+        self._resize_images()
+            
     def _build_ui(self):
         """Literally builds the user interface"""
         controls = tk.Frame(self.root, padx=12, pady=8)
         controls.pack(fill="x")
 
-        self._button(controls, "Load image", self.load_image, side="left")
+        self._button(controls, "Load image", self.load_image, side="left", padx=6)
         tk.Entry(controls, textvariable=self.scramble_iterations, width=10).pack(side="right", padx=6)
         tk.Label(controls, text="Scramble Iterations:").pack(side="right")
         self._button(controls, "Scramble", self.scramble, side="right", padx=6)
@@ -126,7 +140,9 @@ class ImageSearchApp:
         tk.OptionMenu(controls, self.search_name, *SEARCHES.keys()).pack(side="left")
 
         self._button(controls, "Run search", self.run_search, side="left", padx=6)
-        self._button(controls, "Save pixel data", self.save_data, side="left")
+        self._button(controls, "Save pixel data", self.save_data, side="left", padx=6)
+
+        self._button(controls, "Reset", self.reset, side="left", padx=6)
 
         settings = tk.Frame(self.root, padx=12, pady=4)
         settings.pack(fill="x")

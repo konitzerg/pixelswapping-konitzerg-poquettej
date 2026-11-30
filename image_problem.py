@@ -47,11 +47,6 @@ class ImageProblem:
         new_state[first], new_state[second] = new_state[second], new_state[first]
         return new_state
 
-    def neighbors(self, state):
-        """Literally yields neighbors of the state by swapping adjacent pixels"""
-        for first, second in self.adjacent_pairs:
-            yield self.swap(state, first, second, copy=True) # I'm unsure if plans for this require copy
-
     def scramble(self, seed=None, iterations=1000):
         """Literally returns a shuffled version of the target state."""
         result = list(self.target_state)
