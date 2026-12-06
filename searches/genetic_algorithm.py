@@ -4,6 +4,22 @@ import math
 from image_problem import ImageProblem
 
 def progressive_genetic_algorithm(problem: ImageProblem, initial_state, iterations=1000, seed=None):
+    """
+    A genetic algorithm that progressively grows its sequence with each generation, allowing
+    the algorithm to "grow into" a solution better than mixing and mutating 
+    hundreds of random actions from the start. Current limitation is growth is fixed
+    and uncapped
+
+    Args:
+        problem (ImageProblem): The image problem instance.
+        initial_state (list): The initial state of the image.
+        iterations (int, optional): Maximum number of iterations. Defaults to 10000.
+        seed (int, optional): Random seed for reproducibility. Defaults to None.
+
+    Yields:
+        tuple: A tuple containing the current state and its heuristic score.
+    """
+    
     rng = random.Random(seed)
     population_size = 50
     mutation_rate = 0.3
