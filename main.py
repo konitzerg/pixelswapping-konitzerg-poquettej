@@ -5,7 +5,7 @@ import time # For benchmarking during tests
 
 
 from image_problem import ImageProblem
-from searches import SEARCHES
+from searches import SEARCHES, genetic_algorithm
 
 
 class ImageSearchApp:
@@ -33,7 +33,10 @@ class ImageSearchApp:
 
         # Scramble settings
         self.scramble_iterations = tk.IntVar(value=1000)
-        
+
+        # Source toggle
+        self.use_source_image = tk.BooleanVar(value=False)
+
         self._build_ui()
 
     def load_image(self):
@@ -50,7 +53,29 @@ class ImageSearchApp:
             self.status.config(text=f"Loaded {image.width} x {image.height} image ({self.problem.pixel_count} pixels)")
         except Exception as exc:
             messagebox.showerror("Load failed", str(exc))
+    def load_source_image(self):
+        """Loads an arbitrary source image."""
+        if self.problem is None:
+            messagebox.showinfo("No target image", "Load a target image first.")
+            return
+        path = filedialog.askopenfilename(filetypes=[("Images", "*.png *.jpg *.jpeg"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            image = Image.open(path).convert("RGB")
 
+            image = image.resize((self.problem.width, self.problem.height))
+            self.current_state = list(image.convert("RGB").getdata())
+            self._resize_images()
+            self.status.config(text=f"Loaded source image {image.width} x {image.height}")
+        except Exception as exc:
+            messagebox.showerror("Load failed", str(exc))
+    
+    def toggle_mode(self):
+        """Toggles the use of the source image."""
+        self.use_source_image.set(not self.use_source_image.get())
+        self._update_source_controls()
+ 
     def scramble(self):
         """Literally scrambles the current image using an optional seed."""
         if self.problem is None:
@@ -81,7 +106,6 @@ class ImageSearchApp:
 
             algorithm = SEARCHES[self.search_name.get()]
             seed = int(self.seed.get()) if self.seed.get().strip() else None
-
             self.search_generator = algorithm(self.problem, self.current_state, iterations, seed=seed)
             self.search_step_count = 0
             self.search_limit = iterations
@@ -128,13 +152,21 @@ class ImageSearchApp:
             
     def _build_ui(self):
         """Literally builds the user interface"""
+        
         controls = tk.Frame(self.root, padx=12, pady=8)
         controls.pack(fill="x")
 
         self._button(controls, "Load image", self.load_image, side="left", padx=6)
-        tk.Entry(controls, textvariable=self.scramble_iterations, width=10).pack(side="right", padx=6)
-        tk.Label(controls, text="Scramble Iterations:").pack(side="right")
-        self._button(controls, "Scramble", self.scramble, side="right", padx=6)
+
+        self.scramble_controls_frame = tk.Frame(controls)
+        self.scramble_controls_frame.pack(side="right")
+        tk.Entry(self.scramble_controls_frame, textvariable=self.scramble_iterations, width=10).pack(side="right", padx=6)
+        tk.Label(self.scramble_controls_frame, text="Scramble Iterations:").pack(side="right")
+        self._button(self.scramble_controls_frame, "Scramble", self.scramble, side="right", padx=6)
+
+        self.source_controls_frame = tk.Frame(controls)
+        self.source_controls_frame.pack(side="right")
+        self._button(self.source_controls_frame, "Upload", self.load_source_image, side="right", padx=6)
 
         self.search_name = tk.StringVar(value=next(iter(SEARCHES)))
         tk.OptionMenu(controls, self.search_name, *SEARCHES.keys()).pack(side="left")
@@ -143,7 +175,10 @@ class ImageSearchApp:
         self._button(controls, "Save pixel data", self.save_data, side="left", padx=6)
 
         self._button(controls, "Reset", self.reset, side="left", padx=6)
-
+        
+        tk.Label(controls, text="Source Mode:").pack(side="left", padx=6)
+        tk.Radiobutton(controls, text="Scramble", variable=self.use_source_image, value=False, command=self._update_source_controls).pack(side="left", padx=4)
+        tk.Radiobutton(controls, text="Upload", variable=self.use_source_image, value=True, command=self._update_source_controls).pack(side="left", padx=4)
         settings = tk.Frame(self.root, padx=12, pady=4)
         settings.pack(fill="x")
 
@@ -164,6 +199,8 @@ class ImageSearchApp:
 
         self.target_label.bind("<Configure>", self._resize_images)
         self.image_label.bind("<Configure>", self._resize_images)
+
+        self._update_source_controls()
 
     def _button(self, parent, text, command, **kwargs):
         """Literally creates a button and packs it into the parent frame."""
@@ -232,7 +269,15 @@ class ImageSearchApp:
         except Exception as exc:
             self.search_generator = None
             messagebox.showerror("Search failed", str(exc))
-
+    def _update_source_controls(self):
+        """Shows/hides scramble controls for source controls"""
+        if self.use_source_image.get():
+            self.scramble_controls_frame.pack_forget()
+            self.source_controls_frame.pack(fill="x")
+        else:
+            self.source_controls_frame.pack_forget()
+            self.scramble_controls_frame.pack(fill="x")
+           
     def _finish_search(self):
         """Literally handles search completion."""
         self.search_generator = None
