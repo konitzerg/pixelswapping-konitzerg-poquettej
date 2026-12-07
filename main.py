@@ -314,7 +314,7 @@ class ImageSearchApp:
             self.difference_scores,
             label="Difference Score"
         )
-
+        plt.ylim(0, max(self.difference_scores))
         plt.xlabel("Search Step")
         plt.ylabel("Difference Score")
         plt.title(f"{self.search_name.get()} - Difference score per step")
