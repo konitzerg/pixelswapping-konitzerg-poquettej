@@ -7,6 +7,10 @@ import time # For benchmarking during tests
 from image_problem import ImageProblem
 from searches import SEARCHES, genetic_algorithm
 
+import os
+from datetime import datetime
+import matplotlib.pyplot as plt
+
 
 class ImageSearchApp:
     def __init__(self, root):
@@ -33,6 +37,10 @@ class ImageSearchApp:
 
         # Scramble settings
         self.scramble_iterations = tk.IntVar(value=1000)
+
+        # graph stuff
+        self.difference_scores = []
+        self.save_graph_var = tk.BooleanVar(value=False)
 
         # Source toggle
         self.use_source_image = tk.BooleanVar(value=False)
@@ -109,6 +117,7 @@ class ImageSearchApp:
             self.search_generator = algorithm(self.problem, self.current_state, iterations, seed=seed)
             self.search_step_count = 0
             self.search_limit = iterations
+            self.difference_scores = []
             self.status.config(text="Search running...")
             self.root.after(1, self._search_step)
         except Exception as exc:
@@ -138,7 +147,7 @@ class ImageSearchApp:
 
     def reset(self):
         """
-        Literally resets the current image to the target image
+        Literally resets the current image to the target image. Also stops current search.
         
         Maybe a little bit redundant, but I figure its good to have to make it easier
         to visually see what we are trying to do during the demo.
@@ -146,6 +155,7 @@ class ImageSearchApp:
         if self.problem is None:
             messagebox.showinfo("No image", "You should try loading an image")
             return
+        self.stop_search()
         self.current_state = self.problem.target_state
         self.status.config(text=f"Image reset to target")
         self._resize_images()
@@ -172,6 +182,7 @@ class ImageSearchApp:
         tk.OptionMenu(controls, self.search_name, *SEARCHES.keys()).pack(side="left")
 
         self._button(controls, "Run search", self.run_search, side="left", padx=6)
+        self._button(controls, "Stop search", self.stop_search, side="left", padx=6)
         self._button(controls, "Save pixel data", self.save_data, side="left", padx=6)
 
         self._button(controls, "Reset", self.reset, side="left", padx=6)
@@ -187,6 +198,8 @@ class ImageSearchApp:
 
         tk.Label(settings, text="Seed:").pack(side="left")
         tk.Entry(settings, textvariable=self.seed, width=10).pack(side="left", padx=6)
+
+        tk.Checkbutton(settings, text="Save graph to out/", variable=self.save_graph_var).pack(side="left", padx=12)
 
         self.status = tk.Label(self.root, text="No image loaded.",anchor="w", padx=12, pady=8)
         self.status.pack(fill="x")
@@ -245,10 +258,13 @@ class ImageSearchApp:
 
     def _search_step(self):
         """Literally advances the search by one step."""
+        if self.search_generator is None:
+            return
         try:
             state, score = next(self.search_generator)
             self.current_state = state
             self.search_step_count += 1
+            self.difference_scores.append(score)
 
             # Resizing images every step can slow performance of search algorithms.
             # Uncommenting the below code and commenting out the original resize call
@@ -284,6 +300,56 @@ class ImageSearchApp:
         score = self.problem.heuristic(self.current_state)
         self._resize_images()
         self.status.config(text=f"{self.search_name.get()} finished. Difference score: {score:,}")
+        self.save_graph()
+
+    def save_graph(self):
+        """Literally generates and optionally saves a difference graph"""
+        if not self.difference_scores:
+            return
+
+        plt.figure(figsize=(10, 5))
+
+        plt.plot(
+            range(1, len(self.difference_scores) + 1),
+            self.difference_scores,
+            label="Difference Score"
+        )
+
+        plt.xlabel("Search Step")
+        plt.ylabel("Difference Score")
+        plt.title(f"{self.search_name.get()} - Difference score per step")
+        plt.legend()
+        plt.grid(True, alpha=0.3)
+        plt.tight_layout()
+
+        if self.save_graph_var.get():
+            os.makedirs("out", exist_ok=True)
+
+            timestamp = datetime.now().strftime("%d-%m-%Y-%H-%M-%S")
+            filename = f"{self.search_name.get()}-{timestamp}.png"
+            path = os.path.join("out", filename)
+
+            plt.savefig(path, dpi=150)
+            self.status.config(text=f"Search finished. Graph saved to {path}")
+
+        plt.show()
+        plt.close()
+
+    def stop_search(self):
+        """Literally stops the currently running search."""
+        if self.search_generator is None:
+            return
+
+        self.search_generator.close()
+        self.search_generator = None
+        self._resize_images()
+
+        self.status.config(
+            text=f"{self.search_name.get()} stopped at step "
+                f"{self.search_step_count:,} / {self.search_limit:,}"
+        )
+
+        self.save_graph()
 
 if __name__ == "__main__":
     root = tk.Tk()
