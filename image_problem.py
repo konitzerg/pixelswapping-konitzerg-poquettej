@@ -1,11 +1,27 @@
+"""
+This file contains the ImageProblem class which does what the class doscstring says it does.
+This file doesn't quite hold the same logic as present in our labs, but does contain 
+problem-specific logic. Unfortunately this means that it's not exactly reusable for other
+problems nor will adding algorithms be drag and drop (and they shouldn't be as this problem
+often requires modification of the algorithms for optimization purposes. The search and action
+spaces are HUGE and even something like hill climbing can't reliably run at a decent pace
+without some alterations)
+"""
 import json
 import random
 from PIL import Image
-import time # Used for benchmarking during testing
 
 class ImageProblem:
+    """
+    Represents an image problem where the goal is to transform a scrambled image
+    (or optionally an arbitrary image) into the desired target image. 
+    """
     def __init__(self, target_image):
-        """Literally initializes the problem with a target image"""
+        """
+        Initializes the image problem given a target image. 
+        Consructor flattens the image into our state representation 
+        and also builds the list of adjacent pixel pairs which serves as our "actions"
+        """
         self.width, self.height = target_image.size
         self.target_state = list(target_image.convert("RGB").getdata())
         self.adjacent_pairs = self._build_adjacent_pairs()
@@ -16,20 +32,21 @@ class ImageProblem:
         return self.width * self.height
 
     def index(self, x, y):
-        """Literally returns the index of a pixel given its (x, y) coordinates"""
+        """Returns the index of a pixel given its (x, y) coordinates"""
         if not (0 <= x < self.width and 0 <= y < self.height):
             raise IndexError("Pixel coordinate is outside the image.")
         return y * self.width + x
 
     def coordinates(self, index):
-        """Literally returns the (x, y) coordinates of a pixel given its index"""
+        """Returns the (x, y) coordinates of a pixel given its index"""
         if not 0 <= index < self.pixel_count:
             raise IndexError("Pixel index is outside the image.")
         return index % self.width, index // self.width
 
     def swap(self, state, first, second, copy=False):
         """
-        Literally swaps two pixels in the state.
+        Swaps two pixels in the state. Optionally returns a copy of the state rather than
+        in place because I wasn't sure if Gavin relied on the copy behavior. 
 
         For performance reasons, this function now does not make a copy and return the modified copy.
         This was done since swap-heavy operations such as the new scramble saw a significant performance
@@ -48,7 +65,10 @@ class ImageProblem:
         return new_state
 
     def scramble(self, seed=None, iterations=1000):
-        """Literally returns a shuffled version of the target state."""
+        """
+        Scrambles the target state by performing random adjacent pixels swaps.
+        Can take a seed for reproducable scrambling.
+        """
         result = list(self.target_state)
         rng = random.Random(seed)
         for _ in range(iterations):
@@ -58,9 +78,19 @@ class ImageProblem:
 
     def heuristic(self, state):
         """
-        Literally calculates the heuristic score of a state compared to the target state.
+        Calculates the heuristic score of a state compared to the target state.
         Uses the MAE of the target vs current image. MSE could be good too, so we may want
         to experiment with that.
+
+        There are other heuristics that were considered such as 
+        scikit-image's structural similarity index (SSIM) as it better evaluates simularity
+        how a person might see it, but it has two main issues.
+        1. It is more expensive computationally than MAE and it would be much harder to optimize
+        such as the delta swap we use
+        2. It works in gray scale which invalidates our constraint that we want to use colored images.
+        While it's true we could convert the image to gray scale just for obtaining the score, 
+        it still makes the final resulting image massively discolored since two wildly different colors
+        may look similar in gray scale. Averaging across gray scaling the channels didn't seem to help.
         """
         #TODO we should find an admissible heuristic that isnt slow as balls i bet
         
@@ -80,7 +110,7 @@ class ImageProblem:
 
     def value_swap(self, state : list, first : int, second : int):
         """
-        Calculates a delta score based on if two pixels were to swap
+        Calculates a delta score based on if two pixels were to swap.
 
         Reevaluating the heuristic for each swap would require recalculating the error
         for every possible action which is stupidly inefficient. 
@@ -91,6 +121,8 @@ class ImageProblem:
 
         This will be significantly more performant than recalculating the whole heuristic
         for each action on each step.
+
+        This is often referred to by us as the "delta swap"
         """
 
         target = self.target_state
@@ -113,13 +145,13 @@ class ImageProblem:
 
 
     def state_to_image(self, state):
-        """Literally converts a state back to a PIL Image"""
+        """Converts a state back to a PIL Image"""
         image = Image.new("RGB", (self.width, self.height))
         image.putdata(state)
         return image
 
     def save_json(self, path, current_state):
-        """Literally saves the problem data to a JSON file"""
+        """Ssaves the problem data to a JSON file"""
         data = {
             "width": self.width,
             "height": self.height,
@@ -132,7 +164,12 @@ class ImageProblem:
 
     # Internal helper methods
     def _build_adjacent_pairs(self):
-        """Literally builds all adjacent pixel index pairs."""
+        """
+        Builds all adjacent pixel index pairs.
+        This works by obtaining the pixel to the right and below the current pixel. 
+        This avoids duplicates since obtaining the pixels on all sides of each pixel would add
+        both (0,1) and (1,0), which would inflate the action space.
+        """
         pairs = []
         for y in range(self.height):
             for x in range(self.width):
@@ -144,7 +181,7 @@ class ImageProblem:
         return pairs
 
     def _adjacent_indices(self, index):
-        """Literally returns the indices of pixels adjacent to the given index"""
+        """Returns the indices of pixels adjacent to the given index"""
         x, y = self.coordinates(index)
         result = []
         if y > 0:

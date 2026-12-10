@@ -1,3 +1,9 @@
+"""
+As the comment below says, this file is just used to have an easy access source of 
+"registering" the different algorithms for the project.
+Import it and add a name, function pair to the dict
+"""
+
 # add new algorithms here to make them available in the GUI :)
 
 from searches.random_search import random_search

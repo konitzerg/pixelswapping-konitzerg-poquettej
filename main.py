@@ -1,11 +1,17 @@
+"""
+Main driver for the application. Holds a lot of rendering logic and user interface setup.
+Also contains the main logic and looping for actually running the algorithms and updating the UI.
+It aint pretty, but it gets the job done. 
+
+I also de-"Litterally"d the docstrings because they were "Literally" going to make me insane. 
+"""
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
-import time # For benchmarking during tests
 
 
 from image_problem import ImageProblem
-from searches import SEARCHES, genetic_algorithm
+from searches import SEARCHES
 
 import os
 from datetime import datetime
@@ -13,8 +19,12 @@ import matplotlib.pyplot as plt
 
 
 class ImageSearchApp:
+    """
+    Main application class for the image search tool.
+    Handles UI setup, image loading, scrambling, and running search algorithms.
+    """
     def __init__(self, root):
-        """Literally initializes the application."""
+        """Initializes the application. Contains some UI setup and state stuff"""
         self.root = root
         self.root.title("Pixel Swap Search")
         self.root.geometry("1200x620")
@@ -48,7 +58,7 @@ class ImageSearchApp:
         self._build_ui()
 
     def load_image(self):
-        """Literally loads an image."""
+        """Loads an image, wild, I know."""
         path = filedialog.askopenfilename(filetypes=[("Images", "*.png *.jpg *.jpeg"), ("All files", "*.*")])
         if not path:
             return
@@ -61,6 +71,7 @@ class ImageSearchApp:
             self.status.config(text=f"Loaded {image.width} x {image.height} image ({self.problem.pixel_count} pixels)")
         except Exception as exc:
             messagebox.showerror("Load failed", str(exc))
+
     def load_source_image(self):
         """Loads an arbitrary source image."""
         if self.problem is None:
@@ -80,12 +91,12 @@ class ImageSearchApp:
             messagebox.showerror("Load failed", str(exc))
     
     def toggle_mode(self):
-        """Toggles the use of the source image."""
+        """Toggles the use of the source image vs scrambling"""
         self.use_source_image.set(not self.use_source_image.get())
         self._update_source_controls()
  
     def scramble(self):
-        """Literally scrambles the current image using an optional seed."""
+        """Scrambles the current image using an optional seed."""
         if self.problem is None:
             messagebox.showinfo("No image", "You should try loading an image")
             return
@@ -99,7 +110,7 @@ class ImageSearchApp:
             messagebox.showerror("Invalid seed", "Seed must be an integer or left blank.")
 
     def run_search(self):
-        """Literally runs the selected search algorithm."""
+        """Runs the selected search algorithm."""
         if self.problem is None or self.current_state is None:
             messagebox.showinfo("No image", "Try loading and scrambling an image first.")
             return
@@ -124,7 +135,11 @@ class ImageSearchApp:
             messagebox.showerror("Search failed", str(exc))
 
     def save_data(self):
-        """Literally saves the pixel data to a JSON file."""
+        """
+        Saves the pixel data to a JSON file.
+        
+        Bro has this ever even been used?
+        """
         if self.problem is None or self.current_state is None:
             messagebox.showinfo("No image", "You should try loading an image")
             return
@@ -147,7 +162,7 @@ class ImageSearchApp:
 
     def reset(self):
         """
-        Literally resets the current image to the target image. Also stops current search.
+        Resets the current image to the target image. Also stops current search.
         
         Maybe a little bit redundant, but I figure its good to have to make it easier
         to visually see what we are trying to do during the demo.
@@ -161,7 +176,9 @@ class ImageSearchApp:
         self._resize_images()
             
     def _build_ui(self):
-        """Literally builds the user interface"""
+        """
+        Builds the user interface. It looks like a lot, but it's just arrangement and boring stuff
+        """
         
         controls = tk.Frame(self.root, padx=12, pady=8)
         controls.pack(fill="x")
@@ -216,11 +233,19 @@ class ImageSearchApp:
         self._update_source_controls()
 
     def _button(self, parent, text, command, **kwargs):
-        """Literally creates a button and packs it into the parent frame."""
+        """
+        Helper for creating a button and packing it into the parent frame.
+        I did give Gavin crap for making this as it literally ends up being:
+        self._button(parent, text, command, **kwargs)
+        vs
+        tk.Button(parent, text=text, command=command).pack(**kwargs)
+
+        MASSIVE time save, I know
+        """
         tk.Button(parent, text=text, command=command).pack(**kwargs)
 
     def _create_image_frame(self, parent, title, placeholder, padding):
-        """Literally creates an image display frame."""
+        """Helper for creating an image display frame."""
         frame = tk.LabelFrame(parent, text=title, padx=8, pady=8)
         frame.pack(side="left", fill="both", expand=True, padx=padding)
 
@@ -230,7 +255,7 @@ class ImageSearchApp:
         return label
 
     def _show_image(self, state, label, attribute):
-        """Literally displays an image and resizes it to fit its frame."""
+        """Displays an image and resizes it to fit its frame."""
         if self.problem is None or state is None:
             return
 
@@ -249,7 +274,7 @@ class ImageSearchApp:
         label.config(image=preview)
 
     def _resize_images(self, event=None):
-        """Literally refreshes both displayed images."""
+        """Refreshes both displayed images."""
         if self.problem is None:
             return
 
@@ -257,7 +282,12 @@ class ImageSearchApp:
         self._show_image(self.current_state, self.image_label, "preview_image")
 
     def _search_step(self):
-        """Literally advances the search by one step."""
+        """
+        Advances the search by one step. 
+        I noticed some particularly quick algorithms actually slow down from 
+        reloading the image every time so I do have a section in there to skip some iterations,
+        though for most algorithms it doesn't matter much
+        """
         if self.search_generator is None:
             return
         try:
@@ -285,6 +315,7 @@ class ImageSearchApp:
         except Exception as exc:
             self.search_generator = None
             messagebox.showerror("Search failed", str(exc))
+
     def _update_source_controls(self):
         """Shows/hides scramble controls for source controls"""
         if self.use_source_image.get():
@@ -295,7 +326,7 @@ class ImageSearchApp:
             self.scramble_controls_frame.pack(fill="x")
            
     def _finish_search(self):
-        """Literally handles search completion."""
+        """Handles search completion."""
         self.search_generator = None
         score = self.problem.heuristic(self.current_state)
         self._resize_images()
@@ -303,7 +334,7 @@ class ImageSearchApp:
         self.save_graph()
 
     def save_graph(self):
-        """Literally generates and optionally saves a difference graph"""
+        """Generates and optionally saves a difference graph"""
         if not self.difference_scores:
             return
 
@@ -336,7 +367,7 @@ class ImageSearchApp:
         plt.close()
 
     def stop_search(self):
-        """Literally stops the currently running search."""
+        """Stops the currently running search."""
         if self.search_generator is None:
             return
 
