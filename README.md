@@ -45,21 +45,29 @@ Run the main application file (shocker)
 
 main.py:
 - Contains the main application logic and the GUI setup for the problem. It also handles user interactions and controls the main loop for the algorithms.
+
 image_problem.py:
 - Defines the ImageProblem class with many functions necessary for the algorithms to interface with. The implementation is unique to this problem and does not follow the implementation from our labs. This means adding algorithms are not quite drag and drop.
+
 searches/:
 - Contains the search algorithms implementations and their registration.
 __init__.py: Handles the registration of search algorithms and provides a central point to access them.
+
 random_search.py: 
 - Implements a random search
+
 beam_search.py: 
 - Implements a random beam search that creates successors by randomly sampling actions from the current state. The top k states from that layer are kept.
+
 genetic_algorithm.py: 
 - Implements a progressive genetic algorithm that maintains an population of action sequences that grow over time. Uses tournament selection, multi-point crossover, and mutation.
+
 hill_climbing.py:
 - Implements a modified hill climbing algorithm that makes use of a delta value and cache for faster evaluations. Chooses the next state that reduces the error the most.
+
 simulated_annealing.py:
 - Implements a simulated annealing algorithm that may accept worse states given their score and temperature. It has not been properly tuned and has been mostly neglected (poor simmulated annealing D:)
+
 images/:
 - Contains some example images we've added (don't judge our image choices)
 
