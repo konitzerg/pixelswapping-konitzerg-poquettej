@@ -4,6 +4,10 @@ Also contains the main logic and looping for actually running the algorithms and
 It aint pretty, but it gets the job done. 
 
 I also de-"Litterally"d the docstrings because they were "Literally" going to make me insane. 
+
+
+Literally sorry :) 
+-Gavin
 """
 import tkinter as tk
 from tkinter import filedialog, messagebox
