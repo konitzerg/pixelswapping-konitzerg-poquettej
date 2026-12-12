@@ -183,26 +183,25 @@ class ImageSearchApp:
         controls = tk.Frame(self.root, padx=12, pady=8)
         controls.pack(fill="x")
 
-        self._button(controls, "Load image", self.load_image, side="left", padx=6)
+        tk.Button(controls, text="Load image", command=self.load_image).pack(side="left", padx=6)
 
         self.scramble_controls_frame = tk.Frame(controls)
         self.scramble_controls_frame.pack(side="right")
         tk.Entry(self.scramble_controls_frame, textvariable=self.scramble_iterations, width=10).pack(side="right", padx=6)
         tk.Label(self.scramble_controls_frame, text="Scramble Iterations:").pack(side="right")
-        self._button(self.scramble_controls_frame, "Scramble", self.scramble, side="right", padx=6)
+        tk.Button(self.scramble_controls_frame, text="Scramble", command=self.scramble).pack(side="right", padx=6)
 
         self.source_controls_frame = tk.Frame(controls)
         self.source_controls_frame.pack(side="right")
-        self._button(self.source_controls_frame, "Upload", self.load_source_image, side="right", padx=6)
-
+        tk.Button(self.source_controls_frame, text="Upload", command=self.load_source_image).pack(side="left", padx=6)
+        
         self.search_name = tk.StringVar(value=next(iter(SEARCHES)))
         tk.OptionMenu(controls, self.search_name, *SEARCHES.keys()).pack(side="left")
 
-        self._button(controls, "Run search", self.run_search, side="left", padx=6)
-        self._button(controls, "Stop search", self.stop_search, side="left", padx=6)
-        self._button(controls, "Save pixel data", self.save_data, side="left", padx=6)
-
-        self._button(controls, "Reset", self.reset, side="left", padx=6)
+        tk.Button(controls, text="Run search", command=self.run_search).pack(side="left",padx=6)
+        tk.Button(controls, text="Stop search", command=self.stop_search).pack(side="left",padx=6)
+        tk.Button(controls, text="Save pixel data", command=self.save_data).pack(side="left",padx=6)
+        tk.Button(controls, text="Reset", command=self.reset).pack(side="left",padx=6)
         
         tk.Label(controls, text="Source Mode:").pack(side="left", padx=6)
         tk.Radiobutton(controls, text="Scramble", variable=self.use_source_image, value=False, command=self._update_source_controls).pack(side="left", padx=4)
@@ -231,18 +230,6 @@ class ImageSearchApp:
         self.image_label.bind("<Configure>", self._resize_images)
 
         self._update_source_controls()
-
-    def _button(self, parent, text, command, **kwargs):
-        """
-        Helper for creating a button and packing it into the parent frame.
-        I did give Gavin crap for making this as it literally ends up being:
-        self._button(parent, text, command, **kwargs)
-        vs
-        tk.Button(parent, text=text, command=command).pack(**kwargs)
-
-        MASSIVE time save, I know
-        """
-        tk.Button(parent, text=text, command=command).pack(**kwargs)
 
     def _create_image_frame(self, parent, title, placeholder, padding):
         """Helper for creating an image display frame."""
